@@ -623,6 +623,8 @@ int4 ActionLaneDivide::apply(Funcdata &data)
   // Varnodes keep registering as laned accesses after this pass: a stack location of a laned size
   // only appears once the stack analysis has turned its LOADs and STOREs into Varnodes, so the pass
   // runs again on each round of the main loop over whatever registered since its last run.
+  // The function's inputs are divided on the first run only: ActionUnjustifiedParams can widen a
+  // divided input back to its whole register, and dividing that again would never end.
   map<VarnodeData,const LanedRegister *>::const_iterator iter;
   for(int4 mode=0;mode<3;++mode) {
     bool allStorageProcessed = true;
@@ -635,7 +637,7 @@ int4 ActionLaneDivide::apply(Funcdata &data)
       bool allVarnodesProcessed = true;
       while(viter != venditer) {
 	Varnode *vn = *viter;
-	if (vn->hasNoDescend()) {
+	if (vn->hasNoDescend() || (inputsDivided && vn->isInput())) {
 	  ++viter;
 	  continue;
 	}
@@ -654,6 +656,7 @@ int4 ActionLaneDivide::apply(Funcdata &data)
     }
     if (allStorageProcessed) break;
   }
+  inputsDivided = true;
   data.clearLanedAccessMap();
   return 0;
 }
